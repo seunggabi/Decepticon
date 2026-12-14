@@ -460,8 +460,12 @@ jobs:
           push: false
           load: true
           tags: decepticon-${{ matrix.image }}:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=${{ github.event_name == 'push' && 'max' || 'min' }}
+          # One cache scope per image, so the matrix jobs do not overwrite
+          # each other's cache index. Only pushes to main write the cache:
+          # PRs read main's copy instead of filling the 10 GB repo quota
+          # with their own copies, which evicts main's layers.
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: ${{ github.event_name == 'push' && format('type=gha,mode=max,scope={0}', matrix.image) || '' }}
       # Informational scan. The hotfix scope (1.0.27) keeps this as a
       # SARIF-only artifact while we (a) curate a .trivyignore for the
       # ~20 Go-stdlib / Debian-advisory CRITICAL findings surfaced by
@@ -526,8 +530,8 @@ jobs:
           load: false
           platforms: linux/arm64
           tags: decepticon-${{ matrix.image }}:ci-arm64
-          cache-from: type=gha,scope=arm64
-          cache-to: type=gha,mode=${{ github.event_name == 'push' && 'max' || 'min' }},scope=arm64
+          cache-from: type=gha,scope=arm64-${{ matrix.image }}
+          cache-to: ${{ github.event_name == 'push' && format('type=gha,mode=max,scope=arm64-{0}', matrix.image) || '' }}
 
   telemetry:
     name: Telemetry gateway (audit + typecheck + test + bundle)
