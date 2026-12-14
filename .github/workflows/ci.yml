@@ -530,6 +530,7 @@ jobs:
           load: false
           platforms: linux/arm64
           tags: decepticon-${{ matrix.image }}:ci-arm64
+          # Same cache rule as docker-build: one scope per image, saved only from main.
           cache-from: type=gha,scope=arm64-${{ matrix.image }}
           cache-to: ${{ github.event_name == 'push' && format('type=gha,mode=max,scope=arm64-{0}', matrix.image) || '' }}
 
